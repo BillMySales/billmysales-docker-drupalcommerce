@@ -66,6 +66,13 @@ x-drupal-volumes: &drupal-volumes
   - ./config/php/php.ini:/usr/local/etc/php/conf.d/zz-stack.ini:ro
   - ./scripts:/usr/local/share/stack/scripts:ro
 
+# Lets Drupal reach services on the host (e.g. an app running locally) at
+# http://host.docker.internal:<port>, also on Linux. Every container that
+# runs Drupal's code: its web process, setup, cron, workers, the console
+# (Docker Desktop resolves it anyway).
+x-host-access: &host-access
+  - "host.docker.internal:host-gateway"
+
 services:
   db:
     image: mariadb:${MARIADB_VERSION:-12.3}
@@ -110,6 +117,7 @@ services:
       COMMERCE_TAX_RATE: ${COMMERCE_TAX_RATE-19}
       COMMERCE_TAX_NAME: ${COMMERCE_TAX_NAME:-IVA}
       COMMERCE_PRICES_INCLUDE_TAX: ${COMMERCE_PRICES_INCLUDE_TAX:-true}
+    extra_hosts: *host-access
     volumes:
       - files:/opt/drupal/web/sites/default/files
       - private:/var/www/private
@@ -137,8 +145,7 @@ services:
       PHP_FPM_MIN_SPARE_SERVERS: ${PHP_FPM_MIN_SPARE_SERVERS:-1}
       PHP_FPM_MAX_SPARE_SERVERS: ${PHP_FPM_MAX_SPARE_SERVERS:-4}
       PHP_FPM_MAX_REQUESTS: ${PHP_FPM_MAX_REQUESTS:-500}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    extra_hosts: *host-access
     volumes:
       - files:/opt/drupal/web/sites/default/files
       - private:/var/www/private
@@ -169,8 +176,7 @@ services:
     environment:
       <<: *drupal-env
       CRON_INTERVAL: ${CRON_INTERVAL:-300}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    extra_hosts: *host-access
     volumes: *drupal-volumes
     entrypoint: ["sh", "/usr/local/share/stack/scripts/cron.sh"]
     healthcheck:
@@ -227,6 +233,7 @@ services:
         condition: service_completed_successfully
     environment:
       <<: *drupal-env
+    extra_hosts: *host-access
     volumes: *drupal-volumes
     entrypoint: ["drush"]
     command: ["status"]
