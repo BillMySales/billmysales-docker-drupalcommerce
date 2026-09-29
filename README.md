@@ -326,7 +326,7 @@ Security
 Validation
 ----------
 
-What was checked for this stack (2026-09-25):
+What was checked for this stack:
 
 - Clean start (`down -v` + `up -d`, image built) in about 55 s (translations
   included): every service `healthy`, `setup` `Exited (0)`; a second run
