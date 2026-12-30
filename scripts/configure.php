@@ -7,6 +7,9 @@
  *
  * Each item is created only if missing, so later changes in the admin are
  * kept and a run that failed halfway is completed by the next one:
+ * - the shop's theme (Olivero) and front page (/node), which the standard
+ *   profile doesn't set: its front page is an admin welcome page, "access
+ *   denied" for visitors;
  * - the store currency (COMMERCE_CURRENCY, CLP) imported from CLDR, with
  *   the symbol used in the store's country ("$" in es-CL);
  * - the store (DRUPAL_SITE_NAME, COMMERCE_COUNTRY, the site's time zone,
@@ -27,6 +30,18 @@ $env = static function (string $name, string $default = ''): string {
 };
 
 $entities = \Drupal::entityTypeManager();
+
+if (\Drupal::config('system.site')->get('page.front') === '/admin/welcome') {
+  \Drupal::service('theme_installer')->install(['olivero']);
+  \Drupal::configFactory()->getEditable('system.theme')->set('default', 'olivero')->save();
+  // The view of /node (promoted content), disabled in the standard profile.
+  $entities->getStorage('view')->load('promoted_content')->enable()->save();
+  \Drupal::service('router.builder')->rebuild();
+  // The front page last: it marks this step as done.
+  \Drupal::configFactory()->getEditable('system.site')->set('page.front', '/node')->save();
+  echo "Theme Olivero and front page /node set\n";
+}
+
 $currency = strtoupper($env('COMMERCE_CURRENCY', 'CLP'));
 $country = strtoupper($env('COMMERCE_COUNTRY', 'CL'));
 $timezone = $env('TZ', 'America/Santiago');

@@ -10,9 +10,9 @@ deployments (a single server). Maintained by
 | Component   | Image                                                   | Default version                         |
 |-------------|---------------------------------------------------------|-----------------------------------------|
 | Web server  | `caddy:<ver>-alpine`                                    | 2.11                                    |
-| Drupal      | own image (`image/`) on `drupal:<ver>-php<ver>-fpm-alpine` | Drupal 11.4.7, Commerce 3.3.10, Drush 13.8.0, PHP 8.5 |
+| Drupal      | own image (`image/`) on `drupal:<ver>-php<ver>-fpm-alpine` | Drupal 11.5.1, Commerce 3.4.2, Drush 13.8.1, Olivero 2.0.0, PHP 8.5 |
 | Database    | `mariadb:<ver>`                                         | 12.3 (LTS)                              |
-| Mailpit     | `axllent/mailpit` (optional, dev)                       | v1.31                                   |
+| Mailpit     | `axllent/mailpit` (optional, dev)                       | v1.35                                   |
 
 Drupal Commerce is a set of Drupal modules installed with Composer, so no
 image ships it. `image/Dockerfile` extends the Docker Official Drupal image
@@ -23,15 +23,33 @@ image ships it. `image/Dockerfile` extends the Docker Official Drupal image
   base image's project requires it on its own, so its version wouldn't
   follow `DRUPAL_VERSION`), `drupal/commerce` (`COMMERCE_VERSION`), `drush/drush`
   (`DRUSH_VERSION`) and any `DRUPAL_EXTRA_PACKAGES`;
+- `masterminds/html5` with its security fixes (`HTML5_VERSION`): Drupal
+  accepts it (`^2.12.0`), but `drupal/core-recommended` pins 2.12.0, which
+  Composer refuses because of its security advisories. A Composer alias
+  (`2.15.1 as 2.12.0`) satisfies the pin. Set it empty, or change the alias,
+  when `DRUPAL_VERSION` pins another version;
+- `drupal/olivero` (`OLIVERO_VERSION`), the shop's theme: the copy in Drupal
+  11's core is deprecated and Drupal 12 doesn't include it. Drupal uses the
+  contributed project instead of core's copy, with the same name and
+  settings, and it supports Drupal 11.4+ and 12;
 - the `bcmath` extension (required by Commerce) and APCu (recommended by
   Drupal's status report); the base image already has gd, opcache,
   pdo_mysql, zip...;
-- about 1 minute to build, ~240 MB, amd64 and arm64 (tested on arm64).
+- about 1 minute to build, ~260 MB, amd64 and arm64 (tested on arm64).
 
-PHP 8.5 and MariaDB 12.3: Drupal 11.4 supports PHP 8.3+ (8.5 included) and
+PHP 8.5 and MariaDB 12.3: Drupal 11.5 supports PHP 8.3+ (8.5 included) and
 MariaDB 10.6+. Rejected: the official image alone (no Commerce, Apache
 variant by default), Commerce Kickstart (a distribution that lags behind
 Commerce releases and adds demo content).
+
+Newer major versions that the stack does not support:
+
+- **Drupal 12**: the stable Commerce (3.x) requires Drupal 10.3 or 11.
+  Commerce 4, the one for Drupal 12, has no stable release. Drupal 11.5 is
+  the version Drupal 12 upgrades from.
+- **Drush 15**: it has no `drush` command (its commands are added to Drupal's
+  own `dr`) and doesn't load the Drush commands of contributed modules.
+  `setup`, `cron` and the commands in this README use `drush`.
 
 Requirements
 ------------
@@ -115,6 +133,10 @@ than `index.php` runs (no `install.php`, `update.php` or `rebuild.php`).
   (then kept as edited in the admin; a new `COMMERCE_CURRENCY` or a renamed
   `COMMERCE_TAX_NAME` creates another one, so change them in the admin, not
   in `.env`, after the install):
+  - the shop's theme (Olivero) and the front page (`/node`, promoted
+    content): Drupal's standard profile has no public theme, and its front
+    page is an admin welcome page (403 for visitors). Only while the front
+    page is that one;
   - the currency (`COMMERCE_CURRENCY`, CLP), with the symbol of the store's
     country (`$`; Drupal's `es` data says `CLP`);
   - the default store: `DRUPAL_SITE_NAME`, `COMMERCE_COUNTRY`,
@@ -145,7 +167,7 @@ docker compose down -v                   # stop and DELETE all data
 Store and language
 ------------------
 
-- The standard install profile with Olivero (shop) and Claro (admin), in
+- The standard install profile with Olivero (shop) and Default Admin (admin), in
   Spanish: Drupal's `es` translation is Spain Spanish ("Añadir a la cesta",
   "Tramitar compra"); edit strings at `/admin/config/regional/translate`.
   A few Commerce strings are untranslated upstream (in the order receipt:
@@ -214,6 +236,11 @@ security fixes, and for Drupal security releases (bump the versions).
   deprecated, and the status report warns about it. Uninstall it
   (`drush pm:uninstall history`) if nothing uses it, or add its contrib
   version (`drupal/history`) before Drupal 12.
+- Drupal 11.5 marks the Claro admin theme deprecated: it works, and the
+  status report warns about it. Sites installed with an older Drupal keep it;
+  new ones get Default Admin. Switch at `/admin/appearance` before Drupal 12.
+  The same report lists their Text With Summary module, also deprecated: the
+  body field of those sites uses it, so don't uninstall it.
 
 Customizing the image
 ---------------------
@@ -273,8 +300,8 @@ Every variable is documented in `.env.prod.example`. Main groups:
   `DRUPAL_LOCALE`, `COMMERCE_CURRENCY`, `COMMERCE_COUNTRY`, `COMMERCE_CITY`,
   `COMMERCE_TAX_*`, `COMMERCE_PRICES_INCLUDE_TAX`.
 - **Versions**: `DRUPAL_VERSION`, `COMMERCE_VERSION`, `DRUSH_VERSION`,
-  `DRUPAL_EXTRA_PACKAGES`, `PHP_VERSION`, `MARIADB_VERSION`,
-  `CADDY_VERSION`, ...
+  `HTML5_VERSION`, `OLIVERO_VERSION`, `DRUPAL_EXTRA_PACKAGES`, `PHP_VERSION`,
+  `MARIADB_VERSION`, `CADDY_VERSION`, ...
 - **Mail**: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`,
   `SMTP_PASSWORD`, `SMTP_FROM`.
 - **PHP, resources and logs**: `DRUPAL_ERROR_LEVEL`, `PHP_*`, `PHP_FPM_*`,
@@ -328,7 +355,7 @@ Validation
 
 What was checked for this stack:
 
-- Clean start (`down -v` + `up -d`, image built) in about 55 s (translations
+- Clean start (`down -v` + `up -d`, image built) in about 45 s (translations
   included): every service `healthy`, `setup` `Exited (0)`; a second run
   makes no changes and keeps admin changes (store name, tax rate, slogan).
 - Shop and admin in Spanish with all their CSS, JS and images; admin login
@@ -342,10 +369,11 @@ What was checked for this stack:
   `*.yml`, PHP in files).
 - Backup and restore (deleted product, renamed store, a dropped table and a
   deleted file back; a table created after the backup gone).
-- Upgrade Drupal 11.3.17 + Commerce 3.2.0 (PHP 8.4) → 11.4.7 + 3.3.10 (PHP
-  8.5) with an order: database updates applied, no entity updates pending,
-  order kept, a new checkout afterwards; the schema matches a fresh install
-  except for the standard profile's differences between 11.3 and 11.4.
+- Upgrade Drupal 11.4.7 + Commerce 3.3.10 → 11.5.1 + 3.4.2 with orders:
+  database updates applied, no entity updates pending, orders kept, a new
+  checkout afterwards; the schema matches a fresh install except for the
+  body field's summary column (the field type of older sites) and the sign
+  of `locales_*.lid` (Drupal has no update for it).
 - `DRUPAL_URL` change and back (old host refused with 400, links on the new
   one).
 - HTTPS with `SITE_ADDRESS=localhost` and the production template (links,
@@ -361,8 +389,8 @@ What was checked for this stack:
 Resource usage
 --------------
 
-Idle, after a few requests: MariaDB ~160 MiB, PHP-FPM ~70 MiB, Caddy
-~15 MiB, cron ~5 MiB (about 250 MiB in total). Image ~240 MB.
+Idle, after a few requests: MariaDB ~250 MiB, PHP-FPM ~110 MiB, Caddy
+~20 MiB, cron ~5 MiB (about 390 MiB in total). Image ~260 MB.
 
 License
 -------

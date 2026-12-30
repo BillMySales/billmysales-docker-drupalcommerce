@@ -2,13 +2,21 @@
 # project (/opt/drupal, drupal/recommended-project) plus Commerce and Drush,
 # and the bcmath extension Commerce needs. The code lives in the image;
 # settings come from the stack (config/drupal/settings.php, environment).
-ARG DRUPAL_VERSION=11.4.7
+ARG DRUPAL_VERSION=11.5.1
 ARG PHP_VERSION=8.5
 FROM drupal:${DRUPAL_VERSION}-php${PHP_VERSION}-fpm-alpine
 
 ARG DRUPAL_VERSION
-ARG COMMERCE_VERSION=3.3.10
-ARG DRUSH_VERSION=13.8.0
+ARG COMMERCE_VERSION=3.4.2
+ARG DRUSH_VERSION=13.8.1
+# masterminds/html5 with its security fixes: drupal/core accepts it (^2.12.0),
+# but drupal/core-recommended pins 2.12.0, which Composer refuses (security
+# advisories). The alias ("<installed> as <pinned>") satisfies that pin.
+# Empty = the version Drupal pins.
+ARG HTML5_VERSION="2.15.1 as 2.12.0"
+# The shop's theme, as a contributed project: it takes the place of the copy
+# in Drupal 11's core, which is deprecated. Empty = core's copy.
+ARG OLIVERO_VERSION=2.0.0
 # More Composer packages (contrib modules, themes), space separated, e.g.
 # "drupal/commerce_shipping:^3 drupal/admin_toolbar".
 ARG DRUPAL_EXTRA_PACKAGES=""
@@ -33,6 +41,8 @@ RUN set -eux; \
         "drupal/core-composer-scaffold:${DRUPAL_VERSION}" \
         "drupal/commerce:${COMMERCE_VERSION}" \
         "drush/drush:${DRUSH_VERSION}" \
+        ${HTML5_VERSION:+"masterminds/html5:${HTML5_VERSION}"} \
+        ${OLIVERO_VERSION:+"drupal/olivero:${OLIVERO_VERSION}"} \
         ${DRUPAL_EXTRA_PACKAGES}; \
     composer show drupal/commerce | grep -q "^versions : \* ${COMMERCE_VERSION}$"; \
     composer clear-cache; \
