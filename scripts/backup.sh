@@ -19,7 +19,9 @@ DATA_DIR=/data
 
 # Credentials in a temp file, not on the command line.
 DB_CNF="$(mktemp)"
-trap 'rm -f "${DB_CNF}"' EXIT
+# Files of the backup in progress (".<timestamp>-*"), deleted if it fails.
+partial=""
+trap 'rm -f "${DB_CNF}" ${partial:+"${partial}"-*}' EXIT
 cat > "${DB_CNF}" <<CNF
 [client]
 host=${DB_HOST}
@@ -32,9 +34,13 @@ backup() {
     ts="$(date -u +%Y%m%dT%H%M%SZ)"
     echo "==> Backup ${ts}"
     tmp="${BACKUP_DIR}/.${ts}"
+    partial="${tmp}"
     mariadb-dump --defaults-extra-file="${DB_CNF}" --single-transaction --quick \
         --routines --triggers --events "${DB_NAME}" | gzip > "${tmp}-db.sql.gz"
-    tar -C "${DATA_DIR}" -czf "${tmp}-files.tar.gz" files private
+    # Exit code 1: a file changed or was deleted while tar read it (the site is
+    # running). The archive is readable and the log names the file; real errors
+    # exit with 2.
+    tar -C "${DATA_DIR}" -czf "${tmp}-files.tar.gz" files private || [ $? -eq 1 ]
     mv "${tmp}-db.sql.gz" "${BACKUP_DIR}/${ts}-db.sql.gz"
     mv "${tmp}-files.tar.gz" "${BACKUP_DIR}/${ts}-files.tar.gz"
     find "${BACKUP_DIR}" -maxdepth 1 -name '*-db.sql.gz' -mtime +"${BACKUP_KEEP_DAYS}" -delete
@@ -60,15 +66,17 @@ restore() {
 
 case "${1:-loop}" in
     now) backup ;;
-    list) find "${BACKUP_DIR}" -maxdepth 1 -name '*-db.sql.gz' -printf '%f\n' | sed 's/-db\.sql\.gz$//' | sort ;;
+    list) find "${BACKUP_DIR}" -maxdepth 1 -name '2*-db.sql.gz' -printf '%f\n' | sed 's/-db\.sql\.gz$//' | sort ;;
     restore) restore "${2:-}" ;;
     health)
-        [ -n "$(find "${BACKUP_DIR}" -maxdepth 1 -name '*-db.sql.gz' \
+        [ -n "$(find "${BACKUP_DIR}" -maxdepth 1 -name '2*-db.sql.gz' \
             -mmin -$(( BACKUP_INTERVAL_HOURS * 60 + 60 )) 2>/dev/null)" ]
         ;;
     loop)
         while :; do
-            backup || echo "Backup failed" >&2
+            # As its own process: bash ignores `set -e` inside a function called
+            # with `||`, and a failed dump would be kept as a good backup.
+            bash "$0" now || echo "Backup failed" >&2
             sleep $(( BACKUP_INTERVAL_HOURS * 3600 ))
         done
         ;;

@@ -203,6 +203,12 @@ then every `BACKUP_INTERVAL_HOURS`, and deletes files older than
 `BACKUP_KEEP_DAYS`. Files are readable by their owner only.
 `DRUPAL_HASH_SALT` is not in them: keep your `.env`.
 
+A backup that fails (database down, disk full) is deleted, the log says
+`Backup failed`, and the service becomes `unhealthy` when the last good one
+is older than the interval plus an hour. The site keeps running during a
+backup: a file that changes or is deleted meanwhile is named in the log and
+may be incomplete in that backup.
+
 ```shell
 docker compose run --rm --no-deps backup now                  # back up now
 docker compose run --rm --no-deps backup list                 # list timestamps
@@ -368,7 +374,8 @@ What was checked for this stack:
   blocked paths answer 404 (`install.php`, `settings.php`, `CHANGELOG.txt`,
   `*.yml`, PHP in files).
 - Backup and restore (deleted product, renamed store, a dropped table and a
-  deleted file back; a table created after the backup gone).
+  deleted file back; a table created after the backup gone); a backup with
+  the database stopped halfway is discarded and reported.
 - Upgrade Drupal 11.4.7 + Commerce 3.3.10 → 11.5.1 + 3.4.2 with orders:
   database updates applied, no entity updates pending, orders kept, a new
   checkout afterwards; the schema matches a fresh install except for the
