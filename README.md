@@ -376,6 +376,8 @@ What was checked for this stack:
 - Backup and restore (deleted product, renamed store, a dropped table and a
   deleted file back; a table created after the backup gone); a backup with
   the database stopped halfway is discarded and reported.
+- Database password with symbols (`/ @ : # % + " ' \`): install, backup and
+  restore.
 - Upgrade Drupal 11.4.7 + Commerce 3.3.10 → 11.5.1 + 3.4.2 with orders:
   database updates applied, no entity updates pending, orders kept, a new
   checkout afterwards; the schema matches a fresh install except for the

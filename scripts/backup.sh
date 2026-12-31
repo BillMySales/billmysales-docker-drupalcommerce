@@ -22,11 +22,13 @@ DB_CNF="$(mktemp)"
 # Files of the backup in progress (".<timestamp>-*"), deleted if it fails.
 partial=""
 trap 'rm -f "${DB_CNF}" ${partial:+"${partial}"-*}' EXIT
+# Quoted: an unquoted # starts a comment. Inside the quotes, \ and " are escaped.
+escaped_password="$(printf '%s' "${DB_PASSWORD}" | sed 's/[\\"]/\\&/g')"
 cat > "${DB_CNF}" <<CNF
 [client]
 host=${DB_HOST}
 user=${DB_USER}
-password=${DB_PASSWORD}
+password="${escaped_password}"
 CNF
 
 backup() {
