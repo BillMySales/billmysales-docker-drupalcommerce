@@ -1,0 +1,56 @@
+# Texts that customers see (front page, address form, cart, order, receipt) and
+# that the Spanish translations of localize.drupal.org lack. Imported by
+# scripts/setup.sh without replacing existing translations.
+msgid ""
+msgstr ""
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "No promoted content has been created yet."
+msgstr "Todavía no hay contenido en la portada."
+
+msgctxt "Address label"
+msgid "Region"
+msgstr "Región"
+
+msgid "Item"
+msgstr "Producto"
+
+msgid "Order date:"
+msgstr "Fecha del pedido:"
+
+msgid "Subtotal: @subtotal"
+msgstr "Subtotal: @subtotal"
+
+msgid "Order Total: @total"
+msgstr "Total del pedido: @total"
+
+msgid "Order details"
+msgstr "Detalles del pedido"
+
+msgid "You have not placed any orders with us yet."
+msgstr "Todavía no tienes pedidos."
+
+msgid ""
+"Your order number is [commerce_order:order_number].\r\n"
+"You can view your order on your account page when logged in."
+msgstr ""
+"Tu número de pedido es [commerce_order:order_number].\r\n"
+"Puedes ver tu pedido en la página de tu cuenta después de iniciar sesión."
+
+msgid "@count file only."
+msgid_plural "Maximum @count files."
+msgstr[0] "Solo un archivo."
+msgstr[1] "Máximo @count archivos."
+
+msgid "Something went wrong (error @status). Try again later."
+msgstr "Algo salió mal (error @status). Inténtalo de nuevo más tarde."
+
+msgid "Something went wrong (network error). Try again later."
+msgstr "Algo salió mal (error de red). Inténtalo de nuevo más tarde."
+
+msgid "Something went wrong. Try again later."
+msgstr "Algo salió mal. Inténtalo de nuevo más tarde."

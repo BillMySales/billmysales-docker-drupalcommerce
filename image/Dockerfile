@@ -46,6 +46,13 @@ RUN set -eux; \
         ${DRUPAL_EXTRA_PACKAGES}; \
     composer show drupal/commerce | grep -q "^versions : \* ${COMMERCE_VERSION}$"; \
     composer clear-cache; \
+    # Commerce's admin card uses Drupal's scripts without declaring them: it
+    # loads first and fails on the order page, which loses the translations of
+    # its scripts. Nothing to do once Commerce declares them.
+    card=web/modules/contrib/commerce/components/commerce-admin-card/commerce-admin-card.component.yml; \
+    if [ -f "${card}" ] && ! grep -q '^libraryOverrides:' "${card}"; then \
+        printf '\nlibraryOverrides:\n  dependencies:\n    - core/drupal\n    - core/once\n' >> "${card}"; \
+    fi; \
     # Writable mount points owned by www-data (82): new volumes inherit it.
     mkdir -p web/sites/default/files /var/www/private /var/www/config/sync; \
     chown www-data:www-data web/sites/default/files /var/www/private /var/www/config/sync; \

@@ -32,6 +32,9 @@ image ships it. `image/Dockerfile` extends the Docker Official Drupal image
   11's core is deprecated and Drupal 12 doesn't include it. Drupal uses the
   contributed project instead of core's copy, with the same name and
   settings, and it supports Drupal 11.4+ and 12;
+- the scripts that Commerce's admin card uses, declared in its component file:
+  Commerce doesn't declare them, so it fails on the order page, which loses
+  the translations of its scripts;
 - the `bcmath` extension (required by Commerce) and APCu (recommended by
   Drupal's status report); the base image already has gd, opcache,
   pdo_mysql, zip...;
@@ -147,7 +150,13 @@ than `index.php` runs (no `install.php`, `update.php` or `rebuild.php`).
     shown as "IVA" inside the prices);
   - a manual payment gateway "Transferencia bancaria" (the order is placed
     unpaid; the payment is recorded in the admin).
+- In Spanish, `config/drupal/es.po`: the texts customers see that Drupal's and
+  Commerce's translations lack (front page, address form, cart, order page,
+  receipt). Existing translations are never replaced.
 - `drush cache:rebuild`.
+- `scripts/js-translations.php`: the JavaScript translation file with every
+  library's texts. Drupal otherwise rebuilds it as pages use new libraries,
+  and a page loading at that moment gets a PHP warning.
 
 Common commands
 ---------------
@@ -170,8 +179,7 @@ Store and language
 - The standard install profile with Olivero (shop) and Default Admin (admin), in
   Spanish: Drupal's `es` translation is Spain Spanish ("Añadir a la cesta",
   "Tramitar compra"); edit strings at `/admin/config/regional/translate`.
-  A few Commerce strings are untranslated upstream (in the order receipt:
-  "Order date", "Order Total").
+  Some admin texts are untranslated upstream.
 - Prices are decimals (`9990` CLP is shown as `$9.990`); with IVA included
   in prices, Commerce computes the tax inside them (IVA $1.595 in $9.990).
 - Guest checkout is enabled (Commerce's default checkout flow); customers can
@@ -370,6 +378,9 @@ What was checked for this stack:
   step, order information (billing address in Chile), review, bank transfer:
   order completed at $9.990 with IVA $1.595 included; receipt email in
   Mailpit ("Pedido #1 confirmado").
+- In a browser: that checkout, its receipt and the admin (dashboard with its
+  periods in the store's time zone, orders, products), without PHP warnings
+  or JavaScript errors.
 - Image styles generated on first request (AVIF) and then served by Caddy;
   blocked paths answer 404 (`install.php`, `settings.php`, `CHANGELOG.txt`,
   `*.yml`, PHP in files).

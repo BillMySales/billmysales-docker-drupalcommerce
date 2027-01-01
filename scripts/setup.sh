@@ -8,6 +8,8 @@
 #   translations are downloaded from localize.drupal.org) and Commerce's
 #   modules. Otherwise: `drush updatedb` (every run) and cache rebuild.
 # - scripts/configure.php: Commerce store settings (see there).
+# - config/drupal/es.po: customers' texts that the Spanish translation lacks.
+# - scripts/js-translations.php: the JavaScript translation file (see there).
 set -eu
 cd /opt/drupal
 
@@ -60,7 +62,11 @@ fi
 
 echo "==> Store settings"
 drush php:script /usr/local/share/stack/scripts/configure.php
+if [ "${DRUPAL_LOCALE}" = es ]; then
+    drush locale:import es /usr/local/share/stack/config/es.po --type=customized --override=none
+fi
 drush cache:rebuild
+drush php:script /usr/local/share/stack/scripts/js-translations.php
 
 echo "==> Done: Drupal ${DRUPAL_VERSION}, Commerce ${COMMERCE_VERSION}"
 echo "    Site:  ${DRUPAL_URL}"

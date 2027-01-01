@@ -127,6 +127,7 @@ services:
       - ./config/drupal/settings.php:/opt/drupal/web/sites/default/settings.php:ro
       - ./config/php/php.ini:/usr/local/etc/php/conf.d/zz-stack.ini:ro
       - ./scripts:/usr/local/share/stack/scripts:ro
+      - ./config/drupal/es.po:/usr/local/share/stack/config/es.po:ro
     entrypoint: ["sh", "/usr/local/share/stack/scripts/setup.sh"]
     deploy:
       resources:
